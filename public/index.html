@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StoryForge Kids — AI Children's Book Creator</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root {
+  --primary: #ff6b6b;
+  --secondary: #4ecdc4;
+  --accent: #ffe66d;
+  --purple: #a29bfe;
+  --green: #55efc4;
+  --orange: #fd9644;
+  --bg: #fff9f0;
+  --surface: #ffffff;
+  --text: #2d3436;
+  --muted: #636e72;
+  --border: #e0d6c8;
+  --shadow: 0 4px 20px rgba(0,0,0,0.08);
+  --radius: 16px;
+}
+[data-theme="dark"] {
+  --bg: #1a1a2e;
+  --surface: #16213e;
+  --text: #eee;
+  --muted: #aaa;
+  --border: #2d3561;
+  --shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  transition: background 0.3s, color 0.3s;
+}
+/* HEADER */
+header {
+  background: linear-gradient(135deg, var(--primary) 0%, #ff8e53 100%);
+  padding: 0 24px;
+  box-shadow: 0 4px 20px rgba(255,107,107,0.3);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.logo-icon {
+  font-size: 32px;
+  animation: bounce 2s infinite;
+}
+@keyframes bounce {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.logo-text {
+  font-family: 'Fredoka One', cursive;
+  font-size: 22px;
+  color: white;
+  text-shadow: 2px 2px 0 rgba(0,0,0,0.1);
+}
+.logo-sub {
+  font-size: 11px;
+  color: rgba(255,255,255,0.8);
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.theme-btn {
+  background: rgba(255,255,255,0.2);
+  border: none;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+}
+.theme-btn:hover { background: rgba(255,255,255,0.35); }
+/* NAV TABS */
+.nav-tabs {
+  background: var(--surface);
+  border-bottom: 2px solid var(--border);
+  padding: 0 24px;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+}
+.nav-tabs::-webkit-scrollbar { display: none; }
+.nav-tab {
+  padding: 14px 20px;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+  white-space: nowrap;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.nav-tab:hover { color: var(--primary); }
+.nav-tab.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+/* MAIN LAYOUT */
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+}
+/* PANELS */
+.panel { display: none; }
+.panel.active { display: block; }
+/* CARDS */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+.card-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: 20px;
+  color: var(--primary);
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-desc {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 20px;
+}
+/* FORM */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field.full { grid-column: 1 / -1; }
+label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+}
+input, select, textarea {
+  padding: 10px 14px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  font-family: 'Nunito', sans-serif;
+  font-size: 14px;
+  background: var(--bg);
+  color: var(--text);
+  transition: border-color 0.2s;
+  outline: none;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--primary);
+}
+textarea { resize: vertical; min-height: 80px; }
+/* RANGE SLIDER */
+.range-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+input[type="range"] {
+  flex: 1;
+  padding: 0;
+  border: none;
+  accent-color: var(--primary);
+}
+.range-val {
+  font-weight: 800;
+  color: var(--primary);
+  min-width: 28px;
+  text-align: center;
+}
+/* BUTTONS */
+.btn {
+  padding: 12px 24px;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  font-size: 14px;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), #ff8e53);
+  color: white;
+  box-shadow: 0 4px 15px rgba(255,107,107,0.4);
+}
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255,107,107,0.5);
+}
+.btn-secondary {
+  background: var(--secondary);
+  color: white;
+}
+.btn-secondary:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+.btn-purple {
+  background: var(--purple);
+  color: white;
+}
+.btn-outline {
+  background: transparent;
+  border: 2px solid var(--border);
+  color: var(--text);
+}
+.btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+.btn-sm { padding: 8px 16px; font-size: 12px; }
+/* PROGRESS BAR */
+.progress-wrap {
+  margin: 16px 0;
+  display: none;
+}
+.progress-wrap.visible { display: block; }
+.progress-bar-bg {
+  background: var(--border);
+  border-radius: 99px;
+  height: 8px;
+  overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  border-radius: 99px;
+  width: 0%;
+  transition: width 0.4s ease;
+}
+.progress-status {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 6px;
+  font-weight: 600;
+}
+/* BOOK VIEWER */
+.book-viewer {
+  display: none;
+  margin-top: 24px;
+}
+.book-viewer.visible { display: block; }
+.book-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.page-indicator {
+  font-family: 'Fredoka One', cursive;
+  font-size: 16px;
+  color: var(--primary);
+  min-width: 120px;
+  text-align: center;
+}
+.book-page {
+  display: none;
+  animation: fadeIn 0.4s ease;
+}
+.book-page.active { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+@media (max-width: 768px) { .book-page.active { grid-template-columns: 1fr; } }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.page-illustration {
+  border-radius: var(--radius);
+  overflow: hidden;
+  aspect-ratio: 1;
+  position: relative;
+}
+.page-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+}
+.chapter-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: 18px;
+  color: var(--secondary);
+}
+.page-text {
+  font-size: 16px;
+  line-height: 1.8;
+  color: var(--text);
+  white-space: pre-wrap;
+}
+.page-number {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 700;
+}
+.illus-prompt-box {
+  background: var(--bg);
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.illus-prompt-label {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--purple);
+  margin-bottom: 4px;
+}
+/* THUMBNAIL STRIP */
+.thumb-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 12px 0;
+  margin-top: 16px;
+}
+.thumb-strip::-webkit-scrollbar { height: 4px; }
+.thumb-strip::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+.thumb {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  cursor: pointer;
+  overflow: hidden;
+  border: 3px solid transparent;
+  transition: border-color 0.2s;
+}
+.thumb.active { border-color: var(--primary); }
+/* AI EDITOR SIDEBAR */
+.editor-layout {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 20px;
+}
+@media (max-width: 900px) { .editor-layout { grid-template-columns: 1fr; } }
+.ai-editor-panel {
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: fit-content;
+}
+.ai-editor-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: 16px;
+  color: var(--purple);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.suggested-prompts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.suggested-prompt {
+  padding: 8px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: var(--text);
+}
+.suggested-prompt:hover {
+  border-color: var(--purple);
+  color: var(--purple);
+}
+.chat-input-row {
+  display: flex;
+  gap: 8px;
+}
+.chat-input-row input { flex: 1; }
+/* EXPORT PANEL */
+.export-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+.export-card {
+  background: var(--bg);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  text-align: center;
+  transition: all 0.2s;
+}
+.export-card:hover {
+  border-color: var(--primary);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+.export-icon { font-size: 36px; margin-bottom: 10px; }
+.export-name {
+  font-family: 'Fredoka One', cursive;
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+.export-desc { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+/* PUBLISHING DASHBOARD */
+.books-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+.book-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.book-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow);
+}
+.book-cover {
+  aspect-ratio: 3/4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+  font-family: 'Fredoka One', cursive;
+  color: white;
+  padding: 16px;
+  text-align: center;
+  font-size: 16px;
+}
+.book-info { padding: 12px; }
+.book-info-title {
+  font-weight: 800;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+.book-status {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.status-draft { background: #ffeaa7; color: #d35400; }
+.status-ready { background: #00b894; color: white; }
+.status-published { background: var(--purple); color: white; }
+/* PUBLISHING LINKS */
+.pub-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.pub-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  background: var(--bg);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  text-decoration: none;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 13px;
+  transition: all 0.2s;
+}
+.pub-link:hover {
+  border-color: var(--primary);
+  transform: translateY(-2px);
+}
+.pub-link-icon { font-size: 24px; }
+/* TOAST */
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.toast {
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 13px;
+  color: white;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  animation: slideUp 0.3s ease;
+  max-width: 320px;
+}
+@keyframes slideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+/* EMPTY STATE */
+.empty-state {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--muted);
+}
+.empty-icon { font-size: 64px; margin-bottom: 16px; }
+.empty-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: 22px;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+/* CHECKLIST */
+.checklist { display: flex; flex-direction: column; gap: 8px; }
+.check-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--bg);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.check-item input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--green); }
+/* PAGE SIZE SELECTOR */
+.size-options {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.size-option {
+  padding: 8px 16px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  transition: all 0.2s;
+}
+.size-option.selected {
+  border-color: var(--primary);
+  background: rgba(255,107,107,0.1);
+  color: var(--primary);
+}
+/* WATERCOLOR SVG ILLUSTRATIONS */
+.wc-illus {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* DRAG HANDLE */
+.drag-page {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 8px;
+  cursor: grab;
+  transition: all 0.2s;
+}
+.drag-page:hover { border-color: var(--primary); }
+.drag-page.dragging { opacity: 0.5; }
+.drag-handle { color: var(--muted); font-size: 18px; cursor: grab; }
+/* RESPONSIVE */
+@media (max-width: 640px) {
+  .container { padding: 16px; }
+  .card { padding: 16px; }
+  .header-inner { height: 56px; }
+  .logo-text { font-size: 18px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">📚</div>
+      <div>
+        <div class="logo-text">StoryForge Kids</div>
+        <div class="logo-sub">AI Children's Book Creator</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="theme-btn" onclick="toggleTheme()" title="Toggle dark mode">🌙</button>
+    </div>
+  </div>
+</header>
+
+<div class="nav-tabs">
+  <div class="nav-tab active" onclick="switchTab('create')" id="tab-create">✨ Create Book</div>
+  <div class="nav-tab" onclick="switchTab('viewer')" id="tab-viewer">📖 Book Viewer</div>
+  <div class="nav-tab" onclick="switchTab('export')" id="tab-export">📤 Export</div>
+  <div class="nav-tab" onclick="switchTab('social')" id="tab-social">📱 Social Media</div>
+  <div class="nav-tab" onclick="switchTab('dashboard')" id="tab-dashboard">🚀 Dashboard</div>
+</div>
+
+<div class="container">
+
+  <!-- ===== CREATE PANEL ===== -->
+  <div class="panel active" id="panel-create">
+    <div class="card">
+      <div class="card-title">🤖 AI Book Generator</div>
+      <div class="card-desc">Fill in the details below and let AI craft your complete illustrated children's book</div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>Book Title</label>
+          <input type="text" id="book-title" placeholder="e.g. The Brave Little Dragon" />
+        </div>
+        <div class="field">
+          <label>Author Name</label>
+          <input type="text" id="author-name" placeholder="e.g. Nicky Smith" />
+        </div>
+        <div class="field">
+          <label>Main Character Name</label>
+          <input type="text" id="char-name" placeholder="e.g. Ember" />
+        </div>
+        <div class="field">
+          <label>Character Description</label>
+          <input type="text" id="char-desc" placeholder="e.g. a small purple dragon with golden wings" />
+        </div>
+        <div class="field full">
+          <label>Topic / Lesson</label>
+          <input type="text" id="topic" placeholder="e.g. learning to be brave and face your fears" />
+        </div>
+        <div class="field">
+          <label>Age Range</label>
+          <select id="age-range">
+            <option value="2-4">2–4 years (Toddler)</option>
+            <option value="4-6" selected>4–6 years (Pre-K)</option>
+            <option value="6-8">6–8 years (Early Reader)</option>
+            <option value="8-10">8–10 years (Middle Grade)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Tone / Style</label>
+          <select id="tone">
+            <option value="rhyming">🎵 Rhyming & Musical</option>
+            <option value="funny">😄 Funny & Silly</option>
+            <option value="educational">📚 Educational</option>
+            <option value="adventurous">⚔️ Adventurous</option>
+            <option value="heartwarming">💖 Heartwarming</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label>Number of Pages: <span id="page-count-val">8</span></label>
+          <div class="range-row">
+            <input type="range" id="page-count" min="4" max="16" value="8" oninput="document.getElementById('page-count-val').textContent=this.value" />
+            <span class="range-val" id="page-count-display">8</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="progress-wrap" id="gen-progress">
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="gen-bar"></div>
+        </div>
+        <div class="progress-status" id="gen-status">Generating your book...</div>
+      </div>
+
+      <div style="display:flex;gap:12px;margin-top:20px;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="generateBook()" id="gen-btn">
+          ✨ Generate My Book
+        </button>
+        <button class="btn btn-outline" onclick="loadDemo()">
+          🎭 Load Demo Book
+        </button>
+      </div>
+    </div>
+
+    <!-- AI EDITOR (shown after book is generated) -->
+    <div id="editor-section" style="display:none;">
+      <div class="editor-layout">
+        <div>
+          <div class="card">
+            <div class="card-title">📖 Page Reorder</div>
+            <div class="card-desc">Drag pages to reorder them</div>
+            <div id="drag-list"></div>
+          </div>
+        </div>
+        <div class="ai-editor-panel">
+          <div class="ai-editor-title">💬 AI Editor</div>
+          <p style="font-size:12px;color:var(--muted);">Ask AI to edit specific pages or the whole book</p>
+          <div class="suggested-prompts">
+            <div class="suggested-prompt" onclick="fillEdit('Make the story funnier and add more jokes')">😄 Make it funnier</div>
+            <div class="suggested-prompt" onclick="fillEdit('Add more rhymes and make the text more musical')">🎵 Add more rhymes</div>
+            <div class="suggested-prompt" onclick="fillEdit('Make the ending more exciting and dramatic')">🎭 Better ending</div>
+            <div class="suggested-prompt" onclick="fillEdit('Simplify the language for younger readers')">👶 Simplify language</div>
+            <div class="suggested-prompt" onclick="fillEdit('Add a moral lesson at the end of the story')">💡 Add moral lesson</div>
+          </div>
+          <div class="chat-input-row">
+            <input type="text" id="edit-input" placeholder="Type your edit request..." />
+            <button class="btn btn-purple btn-sm" onclick="editBook()">Send</button>
+          </div>
+          <div id="edit-progress" class="progress-wrap">
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill" id="edit-bar"></div>
+            </div>
+            <div class="progress-status" id="edit-status">Editing...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== VIEWER PANEL ===== -->
+  <div class="panel" id="panel-viewer">
+    <div id="viewer-empty" class="empty-state">
+      <div class="empty-icon">📚</div>
+      <div class="empty-title">No Book Yet</div>
+      <p>Generate a book first to view it here</p>
+      <br>
+      <button class="btn btn-primary" onclick="switchTab('create')">✨ Create a Book</button>
+    </div>
+    <div class="book-viewer" id="book-viewer">
+      <div class="card">
+        <div id="book-pages-container"></div>
+        <div class="book-nav">
+          <button class="btn btn-outline btn-sm" onclick="prevPage()">← Prev</button>
+          <div class="page-indicator" id="page-indicator">Page 1 of 8</div>
+          <button class="btn btn-outline btn-sm" onclick="nextPage()">Next →</button>
+        </div>
+        <div class="thumb-strip" id="thumb-strip"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== EXPORT PANEL ===== -->
+  <div class="panel" id="panel-export">
+    <div class="card">
+      <div class="card-title">📄 KDP-Ready PDF Export</div>
+      <div class="card-desc">Export your book as a print-ready PDF for Amazon KDP, IngramSpark, and more</div>
+
+      <div style="margin-bottom:16px;">
+        <label style="display:block;margin-bottom:8px;">Page Size</label>
+        <div class="size-options">
+          <div class="size-option selected" onclick="selectSize(this,'6x9')" data-size="6x9">6×9 in</div>
+          <div class="size-option" onclick="selectSize(this,'8.5x8.5')" data-size="8.5x8.5">8.5×8.5 in (Square)</div>
+          <div class="size-option" onclick="selectSize(this,'8x10')" data-size="8x10">8×10 in</div>
+        </div>
+      </div>
+
+      <div class="export-grid">
+        <div class="export-card">
+          <div class="export-icon">📕</div>
+          <div class="export-name">KDP-Ready PDF</div>
+          <div class="export-desc">Print-ready with bleed, margins, cover, title page & copyright</div>
+          <button class="btn btn-primary btn-sm" onclick="exportKDPPDF()">Download KDP-Ready PDF</button>
+        </div>
+        <div class="export-card">
+          <div class="export-icon">📱</div>
+          <div class="export-name">Digital PDF</div>
+          <div class="export-desc">Standard PDF for ebook, digital download, or Etsy listing</div>
+          <button class="btn btn-secondary btn-sm" onclick="exportDigitalPDF()">Download Digital PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SOCIAL MEDIA PANEL ===== -->
+  <div class="panel" id="panel-social">
+    <div class="card">
+      <div class="card-title">📱 Social Media Content Generator</div>
+      <div class="card-desc">Convert your book into viral social media content</div>
+
+      <div class="export-grid">
+        <div class="export-card">
+          <div class="export-icon">🖼️</div>
+          <div class="export-name">Carousel ZIP</div>
+          <div class="export-desc">1080×1080 PNG images per page, branded with watermark — ready for Instagram/Facebook</div>
+          <button class="btn btn-primary btn-sm" onclick="exportCarousel()">Download Carousel ZIP</button>
+        </div>
+        <div class="export-card">
+          <div class="export-icon">▶️</div>
+          <div class="export-name">HTML Slideshow</div>
+          <div class="export-desc">Auto-playing slideshow with transitions, keyboard nav & progress dots</div>
+          <button class="btn btn-secondary btn-sm" onclick="exportSlideshow()">Download HTML Slideshow</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== DASHBOARD PANEL ===== -->
+  <div class="panel" id="panel-dashboard">
+    <div class="card">
+      <div class="card-title">🚀 Publishing Dashboard</div>
+      <div class="card-desc">Manage and publish your books to major platforms</div>
+
+      <div id="books-list">
+        <div class="empty-state" id="dash-empty">
+          <div class="empty-icon">📚</div>
+          <div class="empty-title">No Books Yet</div>
+          <p>Create your first book to see it here</p>
+        </div>
+        <div class="books-grid" id="books-grid" style="display:none;"></div>
+      </div>
+    </div>
+
+    <div class="card" id="current-book-info" style="display:none;">
+      <div class="card-title">📋 Current Book Details</div>
+      <div id="book-details-content"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🌐 Publish To</div>
+      <div class="card-desc">One-click links to major publishing and selling platforms</div>
+      <div class="pub-links">
+        <a href="https://kdp.amazon.com" target="_blank" class="pub-link">
+          <span class="pub-link-icon">📦</span>
+          <div><div>Amazon KDP</div><div style="font-size:11px;font-weight:400;color:var(--muted)">Print & eBook</div></div>
+        </a>
+        <a href="https://www.ingramspark.com" target="_blank" class="pub-link">
+          <span class="pub-link-icon">📗</span>
+          <div><div>IngramSpark</div><div style="font-size:11px;font-weight:400;color:var(--muted)">Global distribution</div></div>
+        </a>
+        <a href="https://www.smashwords.com" target="_blank" class="pub-link">
+          <span class="pub-link-icon">📘</span>
+          <div><div>Smashwords</div><div style="font-size:11px;font-weight:400;color:var(--muted)">eBook stores</div></div>
+        </a>
+        <a href="https://www.canva.com" target="_blank" class="pub-link">
+          <span class="pub-link-icon">🎨</span>
+          <div><div>Canva</div><div style="font-size:11px;font-weight:400;color:var(--muted)">Design & enhance</div></div>
+        </a>
+        <a href="https://www.etsy.com/sell" target="_blank" class="pub-link">
+          <span class="pub-link-icon">🛍️</span>
+          <div><div>Etsy</div><div style="font-size:11px;font-weight:400;color:var(--muted)">Sell digital downloads</div></div>
+        </a>
+        <a href="https://www.draft2digital.com" target="_blank" class="pub-link">
+          <span class="pub-link-icon">✍️</span>
+          <div><div>Draft2Digital</div><div style="font-size:11px;font-weight:400;color:var(--muted)">Multi-store publishing</div></div>
+        </a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">✅ Publishing Checklist</div>
+      <div class="checklist">
+        <div class="check-item"><input type="checkbox" id="chk1"> Book content complete and proofread</div>
+        <div class="check-item"><input type="checkbox" id="chk2"> Cover design finalized</div>
+        <div class="check-item"><input type="checkbox" id="chk3"> KDP-Ready PDF exported</div>
+        <div class="check-item"><input type="checkbox" id="chk4"> ISBN obtained (optional for KDP)</div>
+        <div class="check-item"><input type="checkbox" id="chk5"> Book description and keywords written</div>
+        <div class="check-item"><input type="checkbox" id="chk6"> Pricing strategy decided</div>
+        <div class="check-item"><input type="checkbox" id="chk7"> Social media content created</div>
+        <div class="check-item"><input type="checkbox" id="chk8"> Published to at least one platform</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+let currentBook = null;
+let currentPage = 0;
+let selectedPageSize = '6x9';
+let savedBooks = JSON.parse(localStorage.getItem('storyforge_books') || '[]');
+let isDark = localStorage.getItem('storyforge_dark') === '1';
+
+if (isDark) document.documentElement.setAttribute('data-theme', 'dark');
+
+// ============================================================
+// THEME
+// ============================================================
+function toggleTheme() {
+  isDark = !isDark;
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : '');
+  localStorage.setItem('storyforge_dark', isDark ? '1' : '');
+  document.querySelector('.theme-btn').textContent = isDark ? '☀️' : '🌙';
+}
+
+// ============================================================
+// TAB NAVIGATION
+// ============================================================
+function switchTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'dashboard') renderDashboard();
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(msg, color = '#10b981') {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.style.background = color;
+  t.textContent = msg;
+  document.getElementById('toast-container').appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+// ============================================================
+// PROGRESS HELPERS
+// ============================================================
+function setProgress(barId, statusId, wrapId, pct, msg) {
+  document.getElementById(wrapId).classList.add('visible');
+  document.getElementById(barId).style.width = pct + '%';
+  document.getElementById(statusId).textContent = msg;
+}
+function hideProgress(wrapId) {
+  document.getElementById(wrapId).classList.remove('visible');
+}
+
+// ============================================================
+// AI API CALL (via backend proxy)
+// ============================================================
+async function callAI(systemPrompt, userMessage, maxTokens = 4000) {
+  const response = await fetch('/api/ai', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      system: systemPrompt,
+      messages: [{ role: 'user', content: userMessage }],
+      max_tokens: maxTokens
+    })
+  });
+  if (!response.ok) {
+    const err = await response.json();
+    throw new Error(err.error || 'API error');
+  }
+  const data = await response.json();
+  return data.content;
+}
+
+// ============================================================
+// GENERATE BOOK
+// ============================================================
+async function generateBook() {
+  const title = document.getElementById('book-title').value.trim();
+  const author = document.getElementById('author-name').value.trim() || 'StoryForge Kids';
+  const charName = document.getElementById('char-name').value.trim();
+  const charDesc = document.getElementById('char-desc').value.trim();
+  const topic = document.getElementById('topic').value.trim();
+  const ageRange = document.getElementById('age-range').value;
+  const tone = document.getElementById('tone').value;
+  const pageCount = parseInt(document.getElementById('page-count').value);
+
+  if (!title || !charName || !topic) {
+    showToast('⚠️ Please fill in Book Title, Character Name, and Topic', '#ff6b6b');
+    return;
+  }
+
+  const btn = document.getElementById('gen-btn');
+  btn.disabled = true;
+
+  setProgress('gen-bar', 'gen-status', 'gen-progress', 10, '✨ Starting book generation...');
+
+  const systemPrompt = `You are a children's book author and illustrator assistant. Generate a complete children's book with ${tone} text. For each page include:
+1) The story text (4-8 lines, ${tone === 'rhyming' ? 'rhyming' : 'engaging'})
+2) A detailed illustration prompt for Stable Diffusion in this format: [ILLUSTRATION: <detailed scene description, art style: watercolor children's book, character: <character description>, action: <what's happening>]
+Keep character descriptions consistent on every page. Return the full book as a valid JSON array only, no markdown, no preamble.`;
+
+  const userMessage = `Create a ${pageCount}-page children's book with these details:
+- Title: "${title}"
+- Author: ${author}
+- Main Character: ${charName} — ${charDesc || 'a lovable character'}
+- Topic/Lesson: ${topic}
+- Age Range: ${ageRange} years
+- Tone: ${tone}
+
+Return ONLY a valid JSON array of page objects:
+[
+  {
+    "pageNumber": 1,
+    "chapterTitle": "Chapter or section title (optional)",
+    "text": "The story text for this page (4-8 lines)",
+    "illustrationPrompt": "Detailed illustration prompt for Stable Diffusion"
+  },
+  ...
+]
+Include ${pageCount} pages total. Make it magical, engaging, and appropriate for ${ageRange} year olds.`;
+
+  try {
+    setProgress('gen-bar', 'gen-status', 'gen-progress', 30, '🤖 AI is writing your story...');
+    const raw = await callAI(systemPrompt, userMessage, 6000);
+
+    setProgress('gen-bar', 'gen-status', 'gen-progress', 80, '📖 Assembling your book...');
+
+    // Parse JSON robustly
+    const start = raw.indexOf('[');
+    const end = raw.lastIndexOf(']');
+    if (start === -1 || end === -1) throw new Error('Could not parse book JSON');
+    const pages = JSON.parse(raw.slice(start, end + 1));
+
+    currentBook = {
+      id: Date.now(),
+      title,
+      author,
+      charName,
+      charDesc,
+      topic,
+      ageRange,
+      tone,
+      pages,
+      status: 'ready',
+      createdAt: new Date().toISOString()
+    };
+
+    setProgress('gen-bar', 'gen-status', 'gen-progress', 100, '✅ Book generated!');
+    await delay(500);
+    hideProgress('gen-progress');
+
+    saveBook(currentBook);
+    renderBookViewer();
+    renderDragList();
+    document.getElementById('editor-section').style.display = 'block';
+
+    showToast(`✅ "${title}" generated with ${pages.length} pages!`, '#10b981');
+    switchTab('viewer');
+
+  } catch (e) {
+    hideProgress('gen-progress');
+    showToast('❌ ' + (e.message || 'Generation failed. Please try again.'), '#ff6b6b');
+    console.error(e);
+  }
+  btn.disabled = false;
+}
+
+// ============================================================
+// DEMO BOOK
+// ============================================================
+function loadDemo() {
+  currentBook = {
+    id: Date.now(),
+    title: "Ember's Big Adventure",
+    author: "StoryForge Kids",
+    charName: "Ember",
+    charDesc: "a small purple dragon with golden wings",
+    topic: "learning to be brave",
+    ageRange: "4-6",
+    tone: "rhyming",
+    status: "ready",
+    createdAt: new Date().toISOString(),
+    pages: [
+      {
+        pageNumber: 1,
+        chapterTitle: "The Beginning",
+        text: "In a land of clouds and golden streams,\nLived a little dragon full of dreams.\nEmber was her name, so small and bright,\nWith purple scales that glowed at night.",
+        illustrationPrompt: "[ILLUSTRATION: A small purple dragon with golden wings standing on a cloud at sunset, art style: watercolor children's book, character: small purple dragon with golden wings named Ember, action: looking out at a magical landscape with wonder]"
+      },
+      {
+        pageNumber: 2,
+        chapterTitle: "The Challenge",
+        text: "One day she heard about a cave so tall,\nWhere echoes bounced from wall to wall.\n\"I'm scared,\" she said, \"the dark is deep!\"\nBut bravery was hers to keep.",
+        illustrationPrompt: "[ILLUSTRATION: A small purple dragon looking nervously at a dark cave entrance, art style: watercolor children's book, character: small purple dragon with golden wings named Ember, action: standing at the entrance of a mysterious cave, looking scared but curious]"
+      },
+      {
+        pageNumber: 3,
+        chapterTitle: "A Friendly Guide",
+        text: "A firefly named Glow came flying near,\n\"I'll light your way, so have no fear!\"\nTogether they stepped into the night,\nEmber's heart filled with delight.",
+        illustrationPrompt: "[ILLUSTRATION: A small purple dragon walking with a glowing firefly into a cave, art style: watercolor children's book, character: small purple dragon with golden wings named Ember, action: walking bravely into a cave with a firefly friend lighting the way]"
+      },
+      {
+        pageNumber: 4,
+        chapterTitle: "The Discovery",
+        text: "Inside the cave, what did they find?\nCrystals and gems of every kind!\nThey sparkled blue and green and red,\nA treasure room where rainbows spread.",
+        illustrationPrompt: "[ILLUSTRATION: A small purple dragon discovering a glittering crystal cave, art style: watercolor children's book, character: small purple dragon with golden wings named Ember, action: looking in amazement at colorful crystals and gems in a magical cave]"
+      },
+      {
+        pageNumber: 5,
+        chapterTitle: "Brave and True",
+        text: "Ember smiled and spread her wings wide,\n\"I was brave! I faced my fear inside!\"\nShe flew back home with joy and cheer,\nKnowing bravery lives right here.",
+        illustrationPrompt: "[ILLUSTRATION: A small purple dragon flying triumphantly out of a cave with crystals in her arms, art style: watercolor children's book, character: small purple dragon with golden wings named Ember, action: flying joyfully with wings spread wide, looking proud and happy]"
+      },
+      {
+        pageNumber: 6,
+        chapterTitle: "The Lesson",
+        text: "So when you're scared, remember this day,\nBravery helps you find your way.\nLike Ember learned in that dark cave,\nEvery little heart can be brave!",
+        illustrationPrompt: "[ILLUSTRATION: A small purple dragon sharing crystals with dragon friends, art style: watercolor children's book, character: small purple dragon with golden wings named Ember, action: sharing treasures with friends, everyone smiling and celebrating]"
+      }
+    ]
+  };
+
+  saveBook(currentBook);
+  renderBookViewer();
+  renderDragList();
+  document.getElementById('editor-section').style.display = 'block';
+  showToast('🎭 Demo book loaded!', '#4ecdc4');
+  switchTab('viewer');
+}
+
+// ============================================================
+// BOOK VIEWER
+// ============================================================
+function renderBookViewer() {
+  if (!currentBook) return;
+  const container = document.getElementById('book-pages-container');
+  const thumbStrip = document.getElementById('thumb-strip');
+  const pages = currentBook.pages;
+
+  container.innerHTML = '';
+  thumbStrip.innerHTML = '';
+
+  const colors = [
+    ['#ff9a9e','#fecfef'],
+    ['#a18cd1','#fbc2eb'],
+    ['#ffecd2','#fcb69f'],
+    ['#a1c4fd','#c2e9fb'],
+    ['#d4fc79','#96e6a1'],
+    ['#f093fb','#f5576c'],
+    ['#4facfe','#00f2fe'],
+    ['#43e97b','#38f9d7'],
+    ['#fa709a','#fee140'],
+    ['#30cfd0','#330867'],
+    ['#a8edea','#fed6e3'],
+    ['#5ee7df','#b490ca'],
+    ['#d299c2','#fef9d7'],
+    ['#f6d365','#fda085'],
+    ['#89f7fe','#66a6ff'],
+    ['#fddb92','#d1fdff']
+  ];
+
+  pages.forEach((page, i) => {
+    const c = colors[i % colors.length];
+    // Page element
+    const pageEl = document.createElement('div');
+    pageEl.className = 'book-page' + (i === 0 ? ' active' : '');
+    pageEl.id = 'page-' + i;
+    pageEl.innerHTML = `
+      <div class="page-illustration">
+        <svg class="wc-illus" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="bg${i}" cx="50%" cy="50%" r="70%">
+              <stop offset="0%" stop-color="${c[0]}" stop-opacity="0.6"/>
+              <stop offset="100%" stop-color="${c[1]}" stop-opacity="0.9"/>
+            </radialGradient>
+            <filter id="blur${i}">
+              <feGaussianBlur stdDeviation="8"/>
+            </filter>
+          </defs>
+          <rect width="400" height="400" fill="url(#bg${i})"/>
+          ${generateWatercolorShapes(i, c)}
+          <text x="200" y="340" text-anchor="middle" font-family="Fredoka One, cursive" font-size="14" fill="rgba(0,0,0,0.4)" font-weight="bold">Page ${page.pageNumber}</text>
+        </svg>
+      </div>
+      <div class="page-content">
+        ${page.chapterTitle ? `<div class="chapter-title">${page.chapterTitle}</div>` : ''}
+        <div class="page-text">${page.text}</div>
+        <div class="page-number">Page ${page.pageNumber} of ${pages.length}</div>
+        <div class="illus-prompt-box">
+          <div class="illus-prompt-label">🎨 Illustration Prompt</div>
+          ${page.illustrationPrompt}
+        </div>
+      </div>
+    `;
+    container.appendChild(pageEl);
+
+    // Thumbnail
+    const thumb = document.createElement('div');
+    thumb.className = 'thumb' + (i === 0 ? ' active' : '');
+    thumb.id = 'thumb-' + i;
+    thumb.onclick = () => goToPage(i);
+    thumb.innerHTML = `<svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+      <rect width="64" height="64" fill="${c[0]}"/>
+      <text x="32" y="38" text-anchor="middle" font-size="20">${getPageEmoji(i)}</text>
+    </svg>`;
+    thumbStrip.appendChild(thumb);
+  });
+
+  currentPage = 0;
+  updatePageIndicator();
+  document.getElementById('viewer-empty').style.display = 'none';
+  document.getElementById('book-viewer').classList.add('visible');
+}
+
+function generateWatercolorShapes(seed, colors) {
+  const shapes = [];
+  const rng = (n) => ((seed * 9301 + n * 49297 + 233) % 233280) / 233280;
+  for (let i = 0; i < 6; i++) {
+    const x = rng(i * 3) * 360 + 20;
+    const y = rng(i * 3 + 1) * 360 + 20;
+    const r = rng(i * 3 + 2) * 80 + 30;
+    const opacity = rng(i * 7) * 0.3 + 0.1;
+    shapes.push(`<circle cx="${x}" cy="${y}" r="${r}" fill="${colors[i % 2]}" opacity="${opacity}" filter="url(#blur${seed})"/>`);
+  }
+  // Character silhouette
+  shapes.push(`
+    <g transform="translate(160, 120)">
+      <ellipse cx="40" cy="60" rx="35" ry="45" fill="rgba(255,255,255,0.25)"/>
+      <circle cx="40" cy="20" r="22" fill="rgba(255,255,255,0.3)"/>
+    </g>
+  `);
+  return shapes.join('');
+}
+
+function getPageEmoji(i) {
+  const emojis = ['📖','🌟','🦋','🌈','🎨','🌸','⭐','🎭','🦄','🌙','🎪','🌺','🎈','🦊','🌊','🎯'];
+  return emojis[i % emojis.length];
+}
+
+function goToPage(idx) {
+  if (!currentBook) return;
+  document.querySelectorAll('.book-page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.thumb').forEach(t => t.classList.remove('active'));
+  const pageEl = document.getElementById('page-' + idx);
+  const thumbEl = document.getElementById('thumb-' + idx);
+  if (pageEl) pageEl.classList.add('active');
+  if (thumbEl) thumbEl.classList.add('active');
+  currentPage = idx;
+  updatePageIndicator();
+}
+
+function prevPage() {
+  if (currentPage > 0) goToPage(currentPage - 1);
+}
+function nextPage() {
+  if (currentBook && currentPage < currentBook.pages.length - 1) goToPage(currentPage + 1);
+}
+function updatePageIndicator() {
+  if (!currentBook) return;
+  document.getElementById('page-indicator').textContent = `Page ${currentPage + 1} of ${currentBook.pages.length}`;
+}
+
+// ============================================================
+// DRAG & DROP REORDER
+// ============================================================
+function renderDragList() {
+  if (!currentBook) return;
+  const list = document.getElementById('drag-list');
+  list.innerHTML = '';
+  currentBook.pages.forEach((page, i) => {
+    const item = document.createElement('div');
+    item.className = 'drag-page';
+    item.draggable = true;
+    item.dataset.idx = i;
+    item.innerHTML = `
+      <span class="drag-handle">⠿</span>
+      <strong>Page ${page.pageNumber}</strong>
+      <span style="font-size:12px;color:var(--muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${page.text.slice(0, 60)}...</span>
+    `;
+    item.addEventListener('dragstart', e => {
+      e.dataTransfer.setData('text/plain', i);
+      item.classList.add('dragging');
+    });
+    item.addEventListener('dragend', () => item.classList.remove('dragging'));
+    item.addEventListener('dragover', e => e.preventDefault());
+    item.addEventListener('drop', e => {
+      e.preventDefault();
+      const from = parseInt(e.dataTransfer.getData('text/plain'));
+      const to = i;
+      if (from !== to) {
+        const pages = currentBook.pages;
+        const moved = pages.splice(from, 1)[0];
+        pages.splice(to, 0, moved);
+        pages.forEach((p, idx) => p.pageNumber = idx + 1);
+        renderDragList();
+        renderBookViewer();
+        showToast('✅ Pages reordered!', '#4ecdc4');
+      }
+    });
+    list.appendChild(item);
+  });
+}
+
+// ============================================================
+// AI EDITOR
+// ============================================================
+function fillEdit(text) {
+  document.getElementById('edit-input').value = text;
+}
+
+async function editBook() {
+  if (!currentBook) {
+    showToast('⚠️ No book to edit. Generate one first!', '#ff6b6b');
+    return;
+  }
+  const instruction = document.getElementById('edit-input').value.trim();
+  if (!instruction) return;
+
+  setProgress('edit-bar', 'edit-status', 'edit-progress', 20, '✏️ Editing your book...');
+
+  const systemPrompt = `You are a children's book editor. You will receive a book's pages as JSON and an edit instruction. Apply the edit and return ONLY the modified pages as a valid JSON array. Keep the same structure.`;
+
+  const userMessage = `Edit instruction: "${instruction}"
+
+Current book pages:
+${JSON.stringify(currentBook.pages, null, 2)}
+
+Return ONLY the updated JSON array of all pages with the same structure. Apply the edit instruction to the relevant pages.`;
+
+  try {
+    setProgress('edit-bar', 'edit-status', 'edit-progress', 60, '🤖 AI is editing...');
+    const raw = await callAI(systemPrompt, userMessage, 6000);
+
+    const start = raw.indexOf('[');
+    const end = raw.lastIndexOf(']');
+    if (start === -1 || end === -1) throw new Error('Could not parse edited pages');
+    const updatedPages = JSON.parse(raw.slice(start, end + 1));
+
+    currentBook.pages = updatedPages;
+    setProgress('edit-bar', 'edit-status', 'edit-progress', 100, '✅ Edit applied!');
+    await delay(400);
+    hideProgress('edit-progress');
+
+    renderBookViewer();
+    renderDragList();
+    saveBook(currentBook);
+    document.getElementById('edit-input').value = '';
+    showToast('✅ Book edited successfully!', '#10b981');
+    switchTab('viewer');
+
+  } catch (e) {
+    hideProgress('edit-progress');
+    showToast('❌ ' + (e.message || 'Edit failed'), '#ff6b6b');
+    console.error(e);
+  }
+}
+
+// ============================================================
+// PDF EXPORT
+// ============================================================
+function selectSize(el, size) {
+  document.querySelectorAll('.size-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedPageSize = size;
+}
+
+function getSizeDimensions() {
+  const sizes = {
+    '6x9': [6, 9],
+    '8.5x8.5': [8.5, 8.5],
+    '8x10': [8, 10]
+  };
+  return sizes[selectedPageSize] || [6, 9];
+}
+
+async function exportKDPPDF() {
+  if (!currentBook) {
+    showToast('⚠️ No book to export. Generate one first!', '#ff6b6b');
+    return;
+  }
+
+  showToast('📄 Generating KDP-Ready PDF...', '#4ecdc4');
+
+  const { jsPDF } = window.jspdf;
+  const [w, h] = getSizeDimensions();
+  const bleed = 0.125;
+  const margin = 0.5;
+  const pw = w + bleed * 2;
+  const ph = h + bleed * 2;
+
+  const doc = new jsPDF({
+    orientation: w > h ? 'landscape' : 'portrait',
+    unit: 'in',
+    format: [pw, ph]
+  });
+
+  const colors = [
+    [255, 154, 158], [161, 140, 209], [255, 236, 210],
+    [161, 196, 253], [212, 252, 121], [240, 147, 251]
+  ];
+
+  // Cover page
+  const c0 = colors[0];
+  doc.setFillColor(c0[0], c0[1], c0[2]);
+  doc.rect(0, 0, pw, ph, 'F');
+  doc.setFontSize(28);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(60, 40, 40);
+  doc.text(currentBook.title, pw / 2, ph * 0.35, { align: 'center', maxWidth: pw - 1 });
+  doc.setFontSize(14);
+  doc.setFont('helvetica', 'normal');
+  doc.text('by ' + currentBook.author, pw / 2, ph * 0.5, { align: 'center' });
+  doc.setFontSize(10);
+  doc.setTextColor(120, 80, 80);
+  doc.text(`For ages ${currentBook.ageRange} years`, pw / 2, ph * 0.6, { align: 'center' });
+
+  // Title page
+  doc.addPage();
+  doc.setFillColor(255, 249, 240);
+  doc.rect(0, 0, pw, ph, 'F');
+  doc.setFontSize(22);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(60, 40, 40);
+  doc.text(currentBook.title, pw / 2, ph * 0.4, { align: 'center', maxWidth: pw - 1 });
+  doc.setFontSize(14);
+  doc.setFont('helvetica', 'italic');
+  doc.text('by ' + currentBook.author, pw / 2, ph * 0.5, { align: 'center' });
+
+  // Copyright page
+  doc.addPage();
+  doc.setFillColor(255, 249, 240);
+  doc.rect(0, 0, pw, ph, 'F');
+  doc.setFontSize(9);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(100, 100, 100);
+  const year = new Date().getFullYear();
+  const copyrightText = [
+    `Copyright © ${year} ${currentBook.author}`,
+    'All rights reserved.',
+    '',
+    'No part of this publication may be reproduced,',
+    'distributed, or transmitted in any form or by any means,',
+    'without the prior written permission of the publisher.',
+    '',
+    `Created with StoryForge Kids`,
+    `storyforge-kids.app`
+  ];
+  copyrightText.forEach((line, i) => {
+    doc.text(line, pw / 2, ph * 0.4 + i * 0.2, { align: 'center' });
+  });
+
+  // Story pages
+  currentBook.pages.forEach((page, i) => {
+    doc.addPage();
+    const c = colors[i % colors.length];
+    doc.setFillColor(c[0], c[1], c[2], 0.3);
+    doc.rect(0, 0, pw, ph, 'F');
+
+    // Bleed marks
+    doc.setDrawColor(200, 200, 200);
+    doc.setLineWidth(0.005);
+
+    // Content area
+    const cx = bleed + margin;
+    const cy = bleed + margin;
+    const cw = w - margin * 2;
+    const ch = h - margin * 2;
+
+    // Chapter title
+    if (page.chapterTitle) {
+      doc.setFontSize(12);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(80, 60, 120);
+      doc.text(page.chapterTitle, cx + cw / 2, cy + 0.3, { align: 'center' });
+    }
+
+    // Story text
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(40, 40, 40);
+    const lines = doc.splitTextToSize(page.text, cw);
+    doc.text(lines, cx + cw / 2, cy + (page.chapterTitle ? 0.7 : 0.5), { align: 'center', lineHeightFactor: 1.6 });
+
+    // Page number
+    doc.setFontSize(8);
+    doc.setTextColor(150, 150, 150);
+    doc.text(`${page.pageNumber}`, pw / 2, ph - bleed - 0.2, { align: 'center' });
+  });
+
+  // Back cover
+  doc.addPage();
+  const cb = colors[2];
+  doc.setFillColor(cb[0], cb[1], cb[2]);
+  doc.rect(0, 0, pw, ph, 'F');
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(60, 40, 40);
+  doc.text(currentBook.title, pw / 2, ph * 0.3, { align: 'center' });
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'italic');
+  doc.setTextColor(80, 60, 60);
+  const summary = `A ${currentBook.tone} story about ${currentBook.charName} learning ${currentBook.topic}.`;
+  const sumLines = doc.splitTextToSize(summary, pw - 1.5);
+  doc.text(sumLines, pw / 2, ph * 0.45, { align: 'center' });
+  doc.setFontSize(8);
+  doc.setTextColor(120, 100, 100);
+  doc.text(`Ages ${currentBook.ageRange} | Created with StoryForge Kids`, pw / 2, ph * 0.85, { align: 'center' });
+
+  const filename = `${currentBook.title.replace(/[^a-z0-9]/gi, '_')}_KDP_${selectedPageSize}.pdf`;
+  doc.save(filename);
+  showToast('✅ KDP-Ready PDF downloaded!', '#10b981');
+}
+
+async function exportDigitalPDF() {
+  if (!currentBook) {
+    showToast('⚠️ No book to export. Generate one first!', '#ff6b6b');
+    return;
+  }
+
+  showToast('📱 Generating Digital PDF...', '#4ecdc4');
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'in', format: [6, 9] });
+
+  const colors = [
+    [255, 154, 158], [161, 140, 209], [255, 236, 210],
+    [161, 196, 253], [212, 252, 121], [240, 147, 251]
+  ];
+
+  // Cover
+  doc.setFillColor(255, 154, 158);
+  doc.rect(0, 0, 6, 9, 'F');
+  doc.setFontSize(24);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(60, 40, 40);
+  doc.text(currentBook.title, 3, 3.5, { align: 'center', maxWidth: 5 });
+  doc.setFontSize(12);
+  doc.text('by ' + currentBook.author, 3, 4.5, { align: 'center' });
+
+  currentBook.pages.forEach((page, i) => {
+    doc.addPage();
+    const c = colors[i % colors.length];
+    doc.setFillColor(c[0], c[1], c[2], 0.2);
+    doc.rect(0, 0, 6, 9, 'F');
+
+    if (page.chapterTitle) {
+      doc.setFontSize(13);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(80, 60, 120);
+      doc.text(page.chapterTitle, 3, 1.5, { align: 'center' });
+    }
+
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(40, 40, 40);
+    const lines = doc.splitTextToSize(page.text, 5);
+    doc.text(lines, 3, page.chapterTitle ? 2.2 : 2, { align: 'center', lineHeightFactor: 1.7 });
+
+    doc.setFontSize(8);
+    doc.setTextColor(150, 150, 150);
+    doc.text(`${page.pageNumber} / ${currentBook.pages.length}`, 3, 8.7, { align: 'center' });
+  });
+
+  const filename = `${currentBook.title.replace(/[^a-z0-9]/gi, '_')}_Digital.pdf`;
+  doc.save(filename);
+  showToast('✅ Digital PDF downloaded!', '#10b981');
+}
+
+// ============================================================
+// SOCIAL MEDIA EXPORTS
+// ============================================================
+async function exportCarousel() {
+  if (!currentBook) {
+    showToast('⚠️ No book to export. Generate one first!', '#ff6b6b');
+    return;
+  }
+
+  showToast('🖼️ Creating carousel images...', '#4ecdc4');
+
+  const zip = new JSZip();
+  const colors = [
+    ['#ff9a9e','#fecfef'],['#a18cd1','#fbc2eb'],['#ffecd2','#fcb69f'],
+    ['#a1c4fd','#c2e9fb'],['#d4fc79','#96e6a1'],['#f093fb','#f5576c'],
+    ['#4facfe','#00f2fe'],['#43e97b','#38f9d7']
+  ];
+
+  for (let i = 0; i < currentBook.pages.length; i++) {
+    const page = currentBook.pages[i];
+    const c = colors[i % colors.length];
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1080;
+    const ctx = canvas.getContext('2d');
+
+    // Background gradient
+    const grad = ctx.createLinearGradient(0, 0, 1080, 1080);
+    grad.addColorStop(0, c[0]);
+    grad.addColorStop(1, c[1]);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1080, 1080);
+
+    // Decorative circles
+    ctx.globalAlpha = 0.15;
+    ctx.fillStyle = 'white';
+    ctx.beginPath(); ctx.arc(200, 200, 150, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(880, 880, 200, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Page number badge
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.beginPath();
+    ctx.roundRect(40, 40, 100, 50, 25);
+    ctx.fill();
+    ctx.fillStyle = '#333';
+    ctx.font = 'bold 22px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${i + 1}/${currentBook.pages.length}`, 90, 72);
+
+    // Title watermark
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.font = 'bold 28px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(currentBook.title, 540, 80);
+
+    // Story text
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.font = 'bold 36px Arial';
+    ctx.textAlign = 'center';
+    const textLines = wrapText(ctx, page.text, 900, 36);
+    const startY = 540 - (textLines.length * 50) / 2;
+    textLines.forEach((line, li) => {
+      ctx.fillText(line, 540, startY + li * 55);
+    });
+
+    // Chapter title
+    if (page.chapterTitle) {
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      ctx.font = 'italic 28px Arial';
+      ctx.fillText(page.chapterTitle, 540, startY - 60);
+    }
+
+    // Bottom branding
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fillRect(0, 980, 1080, 100);
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.font = 'bold 24px Arial';
+    ctx.fillText('📚 StoryForge Kids', 540, 1040);
+
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    zip.file(`page_${String(i + 1).padStart(2, '0')}.png`, blob);
+  }
+
+  const zipBlob = await zip.generateAsync({ type: 'blob' });
+  const url = URL.createObjectURL(zipBlob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${currentBook.title.replace(/[^a-z0-9]/gi, '_')}_carousel.zip`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('✅ Carousel ZIP downloaded!', '#10b981');
+}
+
+function wrapText(ctx, text, maxWidth, fontSize) {
+  const words = text.split(/\s+/);
+  const lines = [];
+  let line = '';
+  for (const word of words) {
+    const test = line ? line + ' ' + word : word;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = test;
+    }
+  }
+  if (line) lines.push(line);
+  return lines.slice(0, 8);
+}
+
+async function exportSlideshow() {
+  if (!currentBook) {
+    showToast('⚠️ No book to export. Generate one first!', '#ff6b6b');
+    return;
+  }
+
+  const colors = [
+    ['#ff9a9e','#fecfef'],['#a18cd1','#fbc2eb'],['#ffecd2','#fcb69f'],
+    ['#a1c4fd','#c2e9fb'],['#d4fc79','#96e6a1'],['#f093fb','#f5576c'],
+    ['#4facfe','#00f2fe'],['#43e97b','#38f9d7']
+  ];
+
+  const slides = currentBook.pages.map((page, i) => {
+    const c = colors[i % colors.length];
+    return `
+    <div class="slide" style="background:linear-gradient(135deg,${c[0]},${c[1]})">
+      <div class="slide-num">${i + 1} / ${currentBook.pages.length}</div>
+      <div class="slide-title">${currentBook.title}</div>
+      ${page.chapterTitle ? `<div class="chapter">${page.chapterTitle}</div>` : ''}
+      <div class="slide-text">${page.text.replace(/\n/g, '<br>')}</div>
+      <div class="slide-footer">📚 StoryForge Kids</div>
+    </div>`;
+  }).join('');
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${currentBook.title} — Slideshow</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: 'Nunito', Arial, sans-serif; background: #1a1a2e; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; }
+.slideshow { width: min(600px, 95vw); aspect-ratio: 1; position:relative; border-radius:20px; overflow:hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.4); }
+.slide { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:40px; text-align:center; opacity:0; transition:opacity 0.8s ease; }
+.slide.active { opacity:1; }
+.slide-num { position:absolute; top:20px; left:20px; background:rgba(255,255,255,0.8); border-radius:20px; padding:4px 14px; font-size:13px; font-weight:700; color:#333; }
+.slide-title { font-size:18px; font-weight:800; color:rgba(255,255,255,0.7); margin-bottom:12px; }
+.chapter { font-size:16px; font-style:italic; color:rgba(255,255,255,0.8); margin-bottom:16px; }
+.slide-text { font-size:20px; line-height:1.7; color:white; text-shadow:1px 1px 3px rgba(0,0,0,0.3); font-weight:600; }
+.slide-footer { position:absolute; bottom:20px; font-size:13px; color:rgba(255,255,255,0.7); font-weight:700; }
+.controls { display:flex; gap:12px; margin-top:20px; align-items:center; }
+.btn { padding:10px 24px; border-radius:12px; border:none; cursor:pointer; font-weight:700; font-size:14px; background:rgba(255,255,255,0.15); color:white; transition:background 0.2s; }
+.btn:hover { background:rgba(255,255,255,0.25); }
+.dots { display:flex; gap:6px; }
+.dot { width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,0.3); cursor:pointer; transition:background 0.2s; }
+.dot.active { background:white; }
+</style>
+</head>
+<body>
+<div class="slideshow" id="ss">${slides}</div>
+<div class="controls">
+  <button class="btn" onclick="prev()">← Prev</button>
+  <div class="dots" id="dots"></div>
+  <button class="btn" onclick="next()">Next →</button>
+</div>
+<script>
+let cur=0;
+const slides=document.querySelectorAll('.slide');
+const dotsEl=document.getElementById('dots');
+slides.forEach((_,i)=>{
+  const d=document.createElement('div');
+  d.className='dot'+(i===0?' active':'');
+  d.onclick=()=>go(i);
+  dotsEl.appendChild(d);
+});
+function go(n){
+  slides[cur].classList.remove('active');
+  dotsEl.children[cur].classList.remove('active');
+  cur=n;
+  slides[cur].classList.add('active');
+  dotsEl.children[cur].classList.add('active');
+}
+function next(){ go((cur+1)%slides.length); }
+function prev(){ go((cur-1+slides.length)%slides.length); }
+slides[0].classList.add('active');
+setInterval(next, 4000);
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight') next();
+  if(e.key==='ArrowLeft') prev();
+});
+<\/script>
+</body>
+</html>`;
+
+  const blob = new Blob([html], { type: 'text/html' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${currentBook.title.replace(/[^a-z0-9]/gi, '_')}_slideshow.html`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('✅ HTML Slideshow downloaded!', '#10b981');
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function saveBook(book) {
+  const idx = savedBooks.findIndex(b => b.id === book.id);
+  if (idx >= 0) savedBooks[idx] = book;
+  else savedBooks.push(book);
+  localStorage.setItem('storyforge_books', JSON.stringify(savedBooks));
+}
+
+function renderDashboard() {
+  const grid = document.getElementById('books-grid');
+  const empty = document.getElementById('dash-empty');
+  const infoCard = document.getElementById('current-book-info');
+
+  if (savedBooks.length === 0) {
+    empty.style.display = 'block';
+    grid.style.display = 'none';
+  } else {
+    empty.style.display = 'none';
+    grid.style.display = 'grid';
+    grid.innerHTML = '';
+
+    const colors = ['#ff9a9e','#a18cd1','#ffecd2','#a1c4fd','#d4fc79','#f093fb'];
+
+    savedBooks.forEach((book, i) => {
+      const card = document.createElement('div');
+      card.className = 'book-card';
+      const statusClass = book.status === 'published' ? 'status-published' : book.status === 'ready' ? 'status-ready' : 'status-draft';
+      const statusLabel = book.status === 'published' ? '✅ Published' : book.status === 'ready' ? '📦 Ready' : '✏️ Draft';
+      card.innerHTML = `
+        <div class="book-cover" style="background:linear-gradient(135deg,${colors[i%colors.length]},${colors[(i+1)%colors.length]})">
+          📚<br>${book.title}
+        </div>
+        <div class="book-info">
+          <div class="book-info-title">${book.title}</div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">by ${book.author} · ${book.pages?.length || 0} pages</div>
+          <span class="book-status ${statusClass}">${statusLabel}</span>
+          <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick="loadBook(${i})">Open</button>
+            <button class="btn btn-sm" style="background:#10b981;color:white;" onclick="markPublished(${i})">Mark Published</button>
+          </div>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  // Show current book info
+  if (currentBook) {
+    infoCard.style.display = 'block';
+    document.getElementById('book-details-content').innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div><strong>Title:</strong> ${currentBook.title}</div>
+        <div><strong>Author:</strong> ${currentBook.author}</div>
+        <div><strong>Character:</strong> ${currentBook.charName}</div>
+        <div><strong>Age Range:</strong> ${currentBook.ageRange} years</div>
+        <div><strong>Tone:</strong> ${currentBook.tone}</div>
+        <div><strong>Pages:</strong> ${currentBook.pages?.length || 0}</div>
+        <div><strong>Status:</strong> <span class="book-status ${currentBook.status === 'published' ? 'status-published' : 'status-ready'}">${currentBook.status}</span></div>
+        <div><strong>Created:</strong> ${new Date(currentBook.createdAt).toLocaleDateString()}</div>
+      </div>
+    `;
+  } else {
+    infoCard.style.display = 'none';
+  }
+}
+
+function loadBook(idx) {
+  currentBook = savedBooks[idx];
+  renderBookViewer();
+  renderDragList();
+  document.getElementById('editor-section').style.display = 'block';
+  showToast(`📖 "${currentBook.title}" loaded!`, '#4ecdc4');
+  switchTab('viewer');
+}
+
+function markPublished(idx) {
+  savedBooks[idx].status = 'published';
+  localStorage.setItem('storyforge_books', JSON.stringify(savedBooks));
+  renderDashboard();
+  showToast('🚀 Book marked as published!', '#a29bfe');
+}
+
+// ============================================================
+// UTILITIES
+// ============================================================
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('load', () => {
+  // Restore page count display
+  const pc = document.getElementById('page-count');
+  const display = document.getElementById('page-count-display');
+  pc.addEventListener('input', () => {
+    document.getElementById('page-count-val').textContent = pc.value;
+    display.textContent = pc.value;
+  });
+
+  // Check if there are saved books
+  if (savedBooks.length > 0) {
+    showToast(`📚 ${savedBooks.length} book(s) found in library`, '#4ecdc4');
+  }
+});
+</script>
+</body>
+</html>
